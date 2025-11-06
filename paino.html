@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Piano Game</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { font-family: Arial, sans-serif; background: linear-gradient(135deg, #667eea, #764ba2); margin: 0; padding: 20px; color: #fff; text-align: center; }
+        #game { max-width: 800px; margin: 0 auto; background: rgba(0, 0, 0, 0.8); border-radius: 15px; padding: 20px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); }
+        h1 { font-size: 2.5em; margin-bottom: 10px; }
+        #piano { display: flex; justify-content: center; position: relative; margin: 20px 0; height: 200px; }
+        .key { position: relative; border: 1px solid #000; border-radius: 0 0 5px 5px; cursor: pointer; transition: all 0.1s; }
+        .key.white { width: 50px; height: 180px; background: #fff; color: #000; z-index: 1; }
+        .key.black { width: 30px; height: 120px; background: #000; color: #fff; position: absolute; top: 0; z-index: 2; margin-left: -15px; }
+        .key:active { background: #ccc; transform: scale(0.95); }
+        .key.white:active { background: #eee; }
+        #controls { margin: 20px 0; }
+        button { background: #28a745; color: white; border: none; padding: 10px 20px; margin: 5px; border-radius: 5px; cursor: pointer; font-size: 1em; transition: background 0.3s; }
+        button:hover { background: #218838; }
+        #score { font-size: 1.5em; margin: 10px 0; }
+        #feedback { font-size: 1.2em; margin: 10px 0; color: #ffc107; }
+        #instructions { text-align: left; background: rgba(255, 255, 255, 0.1); padding: 15px; border-radius: 10px; margin-top: 20px; }
+        @media (max-width: 600px) { #piano { flex-wrap: wrap; height: auto; } .key.white { width: 40px; height: 150px; } .key.black { width: 25px; height: 100px; } }
+    </style>
+</head>
+<body>
+    <div id="game">
+        <h1><i class="fas fa-music"></i> Simple Piano Game</h1>
+        <p>Play the keys! Follow the melody to score points.</p>
+        <div id="piano">
+            <div class="key white" data-note="C4"><i class="fas fa-music"></i></div>
+            <div class="key black" data-note="C#4"><i class="fas fa-sharp"></i></div>
+            <div class="key white" data-note="D4"><i class="fas fa-music"></i></div>
+            <div class="key black" data-note="D#4"><i class="fas fa-sharp"></i></div>
+            <div class="key white" data-note="E4"><i class="fas fa-music"></i></div>
+            <div class="key white" data-note="F4"><i class="fas fa-music"></i></div>
+            <div class="key black" data-note="F#4"><i class="fas fa-sharp"></i></div>
+            <div class="key white" data-note="G4"><i class="fas fa-music"></i></div>
+            <div class="key black" data-note="G#4"><i class="fas fa-sharp"></i></div>
+            <div class="key white" data-note="A4"><i class="fas fa-music"></i></div>
+            <div class="key black" data-note="A#4"><i class="fas fa-sharp"></i></div>
+            <div class="key white" data-note="B4"><i class="fas fa-music"></i></div>
+            <div class="key white" data-note="C5"><i class="fas fa-music"></i></div>
+        </div>
+        <div id="controls">
+            <button id="play-melody"><i class="fas fa-play"></i> Play Melody</button>
+            <button id="start-game"><i class="fas fa-gamepad"></i> Start Game</button>
+            <button id="reset"><i class="fas fa-redo"></i> Reset</button>
+        </div>
+        <div id="score"><i class="fas fa-trophy"></i> Score: 0</div>
+        <div id="feedback"><i class="fas fa-info-circle"></i> Ready to play!</div>
+        <div id="instructions">
+            <h3><i class="fas fa-question-circle"></i> How to Play:</h3>
+            <p>1. Click "Play Melody" to hear a simple tune.</p>
+            <p>2. Click "Start Game" and repeat the melody by clicking keys.</p>
+            <p>3. Earn points for correct notes!</p>
+        </div>
+    </div>
+    <script>
+        let audioContext; let currentMelody = ['C4', 'D4', 'E4', 'C4']; let userSequence = []; let gameActive = false; let score = 0;
+        document.addEventListener('click', () => { if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)(); });
+        const noteFrequencies = { 'C4': 261.63, 'C#4': 277.18, 'D4': 293.66, 'D#4': 311.13, 'E4': 329.63, 'F4': 349.23, 'F#4': 369.99, 'G4': 392.00, 'G#4': 415.30, 'A4': 440.00, 'A#4': 466.16, 'B4': 493.88, 'C5': 523.25 };
+        function playNote(note) { if (!audioContext) return; const oscillator = audioContext.createOscillator(); const gainNode = audioContext.createGain(); oscillator.connect(gainNode); gainNode.connect(audioContext.destination); oscillator.frequency.setValueAtTime(noteFrequencies[note], audioContext.currentTime); oscillator.type = 'sine'; gainNode.gain.setValueAtTime(0.3, audioContext.currentTime); gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5); oscillator.start(audioContext.currentTime); oscillator.stop(audioContext.currentTime + 0.5); }
+        document.querySelectorAll('.key').forEach(key => { key.addEventListener('click', () => { const note = key.dataset.note; playNote(note); key.classList.add('active'); setTimeout(() => key.classList.remove('active'), 100); if (gameActive) { userSequence.push(note); checkSequence(); } }); });
+        document.getElementById('play-melody').addEventListener('click', () => { currentMelody.forEach((note, index) => { setTimeout(() => playNote(note), index * 600); }); });
+        document.getElementById('start-game').addEventListener('click', () => { gameActive = true; userSequence = []; document.getElementById('feedback').textContent = 'Repeat the melody!'; });
+        function checkSequence() { const currentIndex = userSequence.length - 1; if (userSequence[currentIndex] === currentMelody[currentIndex]) { score += 10; document.getElementById('score').textContent = `<i class="fas fa-trophy"></i> Score: ${score}`; document.getElementById('feedback').textContent = '<i class="fas fa-check"></i> Correct!'; if (userSequence.length === currentMelody.length) { document.getElementById('feedback').textContent = '<i class="fas fa-star"></i> Melody complete! Well done!'; gameActive = false; } } else { document.getElementById('feedback').textContent = '<i class="fas fa-times"></i> Wrong note! Try again.'; userSequence = []; } }
+        document.getElementById('reset').addEventListener('click', () => { score = 0; userSequence = []; gameActive = false; document.getElementById('score').textContent = '<i class="fas fa-trophy"></i> Score: 0'; document.getElementById('feedback').textContent = '<i class="fas fa-info-circle"></i> Ready to play!'; });
+        document.addEventListener('keydown', (e) => { const keyMap = { 'a': 'C4', 'w': 'C#4', 's': 'D4', 'e': 'D#4', 'd': 'E4', 'f': 'F4', 't': 'F#4', 'g': 'G4', 'y': 'G#4', 'h': 'A4', 'u': 'A#4', 'j': 'B4', 'k': 'C5' }; if (keyMap[e.key]) { playNote(keyMap[e.key]); const keyElement = document.querySelector(`[data-note="${keyMap[e.key]}"]`); if (keyElement) { keyElement.classList.add('active'); setTimeout(() => keyElement.classList.remove('active'), 100); } if (gameActive) { userSequence.push(keyMap[e.key]); checkSequence(); } } });
+        const melodies = [['C4', 'D4', 'E4', 'C4'], ['E4', 'D4', 'C4', 'E4'], ['G4', 'A4', 'G4', 'F4']]; function changeMelody() { currentMelody = melodies[Math.floor(Math.random() * melodies.length)]; } let gameCount = 0; document.getElementById('start-game').addEventListener('click', () => { gameCount++; if (gameCount % 3 === 0) { changeMelody(); document.getElementById('feedback').textContent = '<i class="fas fa-random"></i> New melody! Listen first.'; } });
+    </script>
+</body>
+</html>
